@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Olhar</string>
+    <string name="accessibility_label">Olhar: toques automáticos</string>
+    <string name="accessibility_description">Permite que o Olhar toque na tela por você, nos pontos que a IA escolher.</string>
+    <string name="channel_name">Olhar ativo</string>
+</resources>
