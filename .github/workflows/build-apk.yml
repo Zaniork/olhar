@@ -19,41 +19,18 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Android SDK
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK 34
         run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          SDKMANAGER=$(find "$ANDROID_HOME" -name sdkmanager -type f | head -1)
-          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" || true
-          ls "$ANDROID_HOME/platforms"
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
 
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: "8.7"
 
       - name: Build
-        id: build
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          gradle --no-daemon --stacktrace :app:assembleRelease > build.log 2>&1
-          echo "exit=$?"
-          tail -60 build.log
-
-      - name: Save log on failure
-        if: steps.build.outcome == 'failure'
-        run: |
-          git config user.name github-actions
-          git config user.email actions@github.com
-          git checkout -B ci-log
-          cp build.log ci.log
-          git add -f ci.log
-          git commit -m "log do build" || true
-          git push -f origin ci-log
-
-      - name: Stop if build failed
-        if: steps.build.outcome == 'failure'
-        run: exit 1
+        run: gradle --no-daemon :app:assembleRelease
 
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk olhar.apk
@@ -61,11 +38,17 @@ jobs:
       - name: Upload to release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0
-          name: Olhar v1.0
+          tag_name: v1.1
+          name: Olhar v1.1
           body: |
             App Olhar. Botão pequeno, voz, leitura de tela e toques automáticos.
+            Versão 1.1: corrige o app que fechava ao abrir.
             Leia o README para configurar. Isto não ganha partidas de forma confiável.
           files: olhar.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: olhar-apk
+          path: olhar.apk
