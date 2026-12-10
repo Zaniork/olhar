@@ -5,13 +5,14 @@ App Android que fica por cima dos jogos, ouve um comando de voz, lê a tela e to
 ## Baixar
 
 O APK pronto fica na página de **Releases** deste repositório (`olhar.apk`).
-Link direto da versão 1.1: https://github.com/Zaniork/olhar/releases/download/v1.1/olhar.apk
+Link direto da versão 1.2: https://github.com/Zaniork/olhar/releases/download/v1.2/olhar.apk
 O workflow em `.github/workflows/build-apk.yml` compila e publica o APK a cada push.
 
 ## O que ele faz
 
 1. Um pontinho azul bem pequeno (18 dp) fica na tela, por cima do jogo.
 2. Você toca no pontinho e fala: "quero ganhar essa partida".
+   Se a voz falhar, toque de novo no pontinho e digite o objetivo numa caixa de texto.
 3. O app tira uma foto da tela, manda para a IA e recebe pontos para tocar.
 4. Os toques são feitos pelo serviço de acessibilidade. O ciclo repete até 30 vezes.
 
@@ -36,6 +37,8 @@ O Android vai pedir para permitir instalação de fontes desconhecidas.
 5. **Ligar botão flutuante** – depois saia do app e abra o jogo.
 
 No modo online, cole o endereço, o modelo e a chave da API, e toque em **Salvar** e **Testar a IA**.
+Sem chave o modo online não funciona: o servidor responde HTTP 401. Crie uma chave grátis em
+https://openrouter.ai/keys e cole no campo **Chave da API**.
 
 Modelos grátis com visão mudam de tempo em tempo. Exemplos de endereço:
 
@@ -43,13 +46,8 @@ Modelos grátis com visão mudam de tempo em tempo. Exemplos de endereço:
 - Groq: `https://api.groq.com/openai/v1/chat/completions`
 
 Modelos grátis com imagem em dezembro de 2026 no OpenRouter:
-`nvidia/nemotron-3.5-super-vl:free`, `particle-ai/particle-1:free`,
-`google/gemma-4-31b-it:free`. O roteador `openrouter/free` escolhe um modelo grátis sozinho.
-
-## Se o app fechar ao abrir
-
-O app grava o erro em `Android/data/com.freebuff.olhar/files/crash.txt`.
-Mande esse texto para o problema ser corrigido.
+`nvidia/nemotron-3.5-super-vl:free`, `google/gemma-4-31b-it:free`,
+`meta/muse-ember-1.1:free`. O roteador `openrouter/free` escolhe um modelo grátis sozinho.
 
 ## Limites (leia)
 
@@ -61,6 +59,8 @@ Mande esse texto para o problema ser corrigido.
 - Automação em jogos online pode violar as regras do jogo e causar banimento da conta.
   Use por sua conta e risco, e prefira testes em jogos offline.
 - A chave da API fica só no armazenamento do app no seu aparelho.
+- O reconhecimento de voz usa o serviço do Android. Sem o app Google (ou outro reconhecedor),
+  a voz não funciona. Nesse caso o app pede o objetivo digitado.
 
 ## Compilar
 

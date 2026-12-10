@@ -43,11 +43,12 @@ jobs:
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1
-          name: Olhar v1.1
+          tag_name: v1.2
+          name: Olhar v1.2
           body: |
             App Olhar. Botão pequeno, voz, leitura de tela e toques automáticos.
-            Versão 1.1: corrige o app que fechava ao abrir.
+            Versão 1.2: corrige o reconhecimento de voz e mostra erro claro quando falta a chave da API.
+            Se a voz falhar, toque de novo no pontinho azul e digite o objetivo.
             Leia o README para configurar. Isto não ganha partidas de forma confiável.
           files: olhar.apk
         env:
