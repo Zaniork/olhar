@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:colorPrimary">#111827</item>
-        <item name="android:colorAccent">#2563EB</item>
+    <!-- MainActivity is an AppCompatActivity, so the theme MUST descend from
+         Theme.AppCompat. Any other parent makes the app crash on launch. -->
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">#2563EB</item>
+        <item name="colorPrimaryDark">#0B0F14</item>
+        <item name="colorAccent">#2563EB</item>
         <item name="android:windowBackground">#0B0F14</item>
+        <item name="android:statusBarColor">#0B0F14</item>
+        <item name="android:navigationBarColor">#0B0F14</item>
     </style>
 </resources>
