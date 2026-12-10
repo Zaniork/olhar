@@ -19,7 +19,7 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit().putString("apiKey", v.trim()).apply()
 
     var local: Boolean
-        get() = sp.getBoolean("local", false)
+        get() = sp.getBoolean("local", true)
         set(v) = sp.edit().putBoolean("local", v).apply()
 
     companion object {
@@ -30,6 +30,9 @@ class Prefs(ctx: Context) {
 
 /** One tap, in normalized screen coordinates (0..1). */
 data class TapPoint(val x: Float, val y: Float, val waitMs: Long = 120)
+
+/** One button read from the accessibility tree, in normalized coordinates. */
+data class UiButton(val label: String, val x: Float, val y: Float)
 
 /** Result of one look at the screen. */
 data class Plan(val taps: List<TapPoint>, val note: String, val source: String)
