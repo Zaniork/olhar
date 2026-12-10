@@ -41,6 +41,10 @@ Modelos grátis com visão mudam de tempo em tempo. Exemplos de endereço:
 - OpenRouter: `https://openrouter.ai/api/v1/chat/completions`
 - Groq: `https://api.groq.com/openai/v1/chat/completions`
 
+Modelos grátis com imagem em dezembro de 2026 no OpenRouter:
+`nvidia/nemotron-3.5-super-vl:free`, `particle-ai/particle-1:free`,
+`google/gemma-4-31b-it:free`. O roteador `openrouter/free` escolhe um modelo grátis sozinho.
+
 ## Limites (leia)
 
 - Isto **não ganha partidas de forma confiável**. Um modelo de visão leva 1 a 4 segundos por
