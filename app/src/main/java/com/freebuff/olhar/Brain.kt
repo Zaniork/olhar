@@ -19,18 +19,32 @@ import kotlin.coroutines.resume
 
 /** Picks the brain the user selected. */
 object Brain {
-    suspend fun plan(prefs: Prefs, objective: String, shot: Bitmap): Plan {
-        return if (prefs.local) {
-            LocalBrain.plan(objective, shot)
-        } else {
-            Ai.plan(prefs, objective, shot)
+    suspend fun plan(
+        prefs: Prefs,
+        objective: String,
+        shot: Bitmap,
+        ui: List<UiButton> = emptyList()
+    ): Plan {
+        // No key: use the local brain, so the app works without any API key.
+        val noKey = prefs.apiKey.isBlank()
+        if (prefs.local || noKey) {
+            val local = LocalBrain.plan(objective, shot, ui)
+            if (!prefs.local) {
+                return Plan(
+                    local.taps,
+                    "Sem chave de API, usei o modo local. " + local.note,
+                    local.source
+                )
+            }
+            return local
         }
+        return Ai.plan(prefs, objective, shot)
     }
 }
 
 /**
- * Local brain: on-device text recognition (Google ML Kit) plus rules.
- * No internet. It finds ability names and numbers on the screen and taps them.
+ * Local brain: the accessibility tree and on-device text recognition (ML Kit),
+ * plus rules. No internet and no key.
  */
 object LocalBrain {
 
@@ -43,12 +57,33 @@ object LocalBrain {
         "alvo", "defend", "esquiva", "blu", "rapid", "rápid", "corte", "rajada"
     )
 
-    suspend fun plan(objective: String, shot: Bitmap): Plan = withContext(Dispatchers.Default) {
+    suspend fun plan(
+        objective: String,
+        shot: Bitmap,
+        ui: List<UiButton> = emptyList()
+    ): Plan = withContext(Dispatchers.Default) {
+        // First try the accessibility tree: real button names and positions.
+        val fromUi = ui.filter { b ->
+            val low = b.label.lowercase()
+            low.trim().matches(Regex("^[1-4]$")) || skillWords.any { low.contains(it) }
+        }.map { TapPoint(it.x, it.y, 140) }
+        if (fromUi.isNotEmpty()) {
+            val seenUi = HashSet<String>()
+            val uniqueUi = fromUi.filter {
+                seenUi.add("${(it.x * 100).toInt()}:${(it.y * 100).toInt()}")
+            }.take(5)
+            return@withContext Plan(
+                uniqueUi,
+                "Modo local: toquei em ${uniqueUi.size} botões lidos da tela, sem internet.",
+                "local"
+            )
+        }
+
         val blocks = readText(shot)
         if (blocks.isEmpty()) {
             return@withContext Plan(
                 emptyList(),
-                "Modo local: não achei texto na tela. Use o modo online para jogos 3D.",
+                "Modo local: não achei botão na tela. Sem chave ele não vê imagens de jogos 3D.",
                 "local"
             )
         }
@@ -103,7 +138,7 @@ object LocalBrain {
         }
 }
 
-/** Online brain: any OpenAI-compatible vision endpoint. */
+/** Online brain: any OpenAI-compatible vision endpoint. Needs an API key. */
 object Ai {
 
     suspend fun plan(prefs: Prefs, objective: String, shot: Bitmap): Plan =
