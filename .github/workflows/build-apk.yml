@@ -19,23 +19,28 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install SDK 34
+      - name: Show Android SDK
         run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/platforms" || true
+          ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" || true
 
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: "8.7"
 
       - name: Build
-        run: gradle --no-daemon :app:assembleRelease
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:assembleRelease 2>&1 | tee build.log
 
       - name: Rename APK
+        if: success()
         run: cp app/build/outputs/apk/release/app-release.apk olhar.apk
 
       - name: Upload to release
+        if: success()
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.1
@@ -49,6 +54,17 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/upload-artifact@v4
+        if: success()
         with:
           name: olhar-apk
           path: olhar.apk
+
+      - name: Save log on failure
+        if: failure()
+        run: |
+          git config user.name "ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -B ci-log
+          git add -f build.log || true
+          git commit -m "build log" || true
+          git push -f origin ci-log
