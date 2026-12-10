@@ -1,4 +1,3 @@
-<?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -23,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Botão pequeno na tela. Toque nele, fale o que quer, e a IA lê a tela e toca por você."
+            android:text="Botão pequeno na tela. Toque nele, fale o que quer, e a IA lê a tela e toca por você. Se a voz falhar, digite o objetivo."
             android:textColor="#9CA3AF"
             android:textSize="14sp" />
 
@@ -140,7 +139,7 @@
             android:id="@+id/model"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="google/gemma-3-27b-it:free"
+            android:hint="nvidia/nemotron-3.5-super-vl:free"
             android:inputType="text"
             android:textColor="#E5E7EB"
             android:textColorHint="#6B7280"
