@@ -30,22 +30,19 @@ class MainActivity : AppCompatActivity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private var startAfterCapture = false
-
-    private val captureLauncher = registerForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val data = result.data
-        if (result.resultCode == Activity.RESULT_OK && data != null) {
-            ProjectionHolder.resultCode = result.resultCode
-            ProjectionHolder.data = data
-            toast("Captura de tela autorizada.")
-            if (startAfterCapture) startFloating()
-        } else {
-            toast("Captura de tela não autorizada.")
+    private var captureLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+                ProjectionHolder.resultCode = result.resultCode
+                ProjectionHolder.data = result.data
+                toast("Captura de tela autorizada.")
+                if (startAfterCapture) startFloating()
+            } else {
+                toast("Captura de tela não autorizada.")
+            }
+            startAfterCapture = false
+            refreshStatus()
         }
-        startAfterCapture = false
-        refreshStatus()
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -83,7 +80,13 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnCapture).setOnClickListener { requestCapture(false) }
 
         findViewById<Button>(R.id.btnMic).setOnClickListener {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 10)
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                toast("Microfone já liberado. Se a voz falhar, digite o objetivo no pontinho azul.")
+            } else {
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 10)
+            }
         }
 
         findViewById<Button>(R.id.btnStart).setOnClickListener {
@@ -118,6 +121,11 @@ class MainActivity : AppCompatActivity() {
                 log.text = "Modo local: sem internet. Ele lê o texto da tela e toca nos botões de habilidade."
                 return@setOnClickListener
             }
+            if (prefs.apiKey.isBlank()) {
+                log.text = "Falta a chave da API. Crie uma grátis em openrouter.ai/keys, " +
+                    "cole no campo Chave da API e toque em Salvar."
+                return@setOnClickListener
+            }
             log.text = "Testando a IA..."
             scope.launch {
                 val answer = Ai.test(prefs)
@@ -126,10 +134,22 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 11)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 10) {
+            val ok = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            toast(if (ok) "Microfone liberado." else "Microfone não liberado.")
+            refreshStatus()
         }
     }
 
