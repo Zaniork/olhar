@@ -160,7 +160,15 @@ object Ai {
             put("max_tokens", maxTokens)
             put("messages", messages)
         }
-        val url = URL(prefs.baseUrl)
+        val url = URL(prefs.baseUrl.trim())
+        val key = prefs.apiKey.trim()
+        val localHost = url.host in listOf("localhost", "127.0.0.1", "10.0.2.2")
+        if (key.isBlank() && !localHost) {
+            throw RuntimeException(
+                "Falta a chave da API. Abra o app Olhar, cole a chave no campo " +
+                    "\"Chave da API\" e toque em Salvar. Crie uma grátis em openrouter.ai/keys"
+            )
+        }
         val conn = url.openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
@@ -168,13 +176,23 @@ object Ai {
             conn.readTimeout = 45000
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json")
-            if (prefs.apiKey.isNotBlank()) {
-                conn.setRequestProperty("Authorization", "Bearer ${prefs.apiKey}")
+            if (key.isNotBlank()) {
+                conn.setRequestProperty("Authorization", "Bearer $key")
+            }
+            if (url.host.contains("openrouter")) {
+                conn.setRequestProperty("HTTP-Referer", "https://github.com/Zaniork/olhar")
+                conn.setRequestProperty("X-Title", "Olhar")
             }
             conn.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = conn.responseCode
             val stream: InputStream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code == 401) {
+                throw RuntimeException(
+                    "Chave da API ausente ou errada (HTTP 401). Crie ou copie sua chave em " +
+                        "openrouter.ai/keys e cole no campo Chave da API."
+                )
+            }
             if (code !in 200..299) {
                 throw RuntimeException("HTTP $code: ${text.take(220)}")
             }
