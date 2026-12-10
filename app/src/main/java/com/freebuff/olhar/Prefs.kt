@@ -24,7 +24,7 @@ class Prefs(ctx: Context) {
 
     companion object {
         const val DEFAULT_URL = "https://openrouter.ai/api/v1/chat/completions"
-        const val DEFAULT_MODEL = "google/gemma-3-27b-it:free"
+        const val DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
     }
 }
 
