@@ -16,6 +16,10 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +51,9 @@ class FloatingService : Service() {
 
     private var button: View? = null
     private var hud: TextView? = null
+    private var buttonParams: WindowManager.LayoutParams? = null
+    private var inputBox: View? = null
+    private var nextTapTypes = false
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
@@ -97,6 +104,7 @@ class FloatingService : Service() {
         capture.stop()
         removeView(button)
         removeView(hud)
+        closeTyped()
         button = null
         hud = null
         super.onDestroy()
@@ -136,6 +144,7 @@ class FloatingService : Service() {
         try {
             wm.addView(v, params)
             button = v
+            buttonParams = params
         } catch (e: Exception) {
             setHud("Sem permissão para desenhar por cima. Autorize no app.")
         }
@@ -229,6 +238,19 @@ class FloatingService : Service() {
             return
         }
         if (listening) return
+        closeTyped()
+        val mic = voice?.micGranted() == true
+        val speech = voice?.available() == true
+        if (nextTapTypes || !mic || !speech) {
+            nextTapTypes = false
+            if (!mic) {
+                setHud("Microfone não permitido. Digite o objetivo ou autorize o passo 4 no app Olhar.")
+            } else if (!speech) {
+                setHud("Sem voz neste aparelho. Digite o objetivo.")
+            }
+            askTyped()
+            return
+        }
         listening = true
         setHud("Ouvindo... fale o objetivo.")
         voice?.listen(
@@ -239,9 +261,72 @@ class FloatingService : Service() {
             },
             { err ->
                 listening = false
-                setHud("Voz: $err. Toque de novo e fale perto do microfone.")
+                nextTapTypes = true
+                setHud("Voz: $err. Toque de novo para digitar o objetivo.")
             }
         )
+    }
+
+    /** Small box to type the objective when the voice fails. */
+    private fun askTyped() {
+        if (inputBox != null) return
+        val d = resources.displayMetrics.density
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#F21F2937"))
+            setPadding((14 * d).toInt(), (12 * d).toInt(), (14 * d).toInt(), (12 * d).toInt())
+        }
+        val label = TextView(this).apply {
+            text = "Digite o objetivo"
+            setTextColor(Color.WHITE)
+            textSize = 13f
+        }
+        val edit = EditText(this).apply {
+            hint = "ex.: quero ganhar essa partida"
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#9CA3AF"))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            maxLines = 1
+        }
+        val go = Button(this).apply { text = "Começar" }
+        val cancel = Button(this).apply { text = "Cancelar" }
+        box.addView(label)
+        box.addView(edit)
+        box.addView(go)
+        box.addView(cancel)
+        val params = WindowManager.LayoutParams(
+            (290 * d).toInt(),
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            overlayType(),
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.CENTER
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        }
+        go.setOnClickListener {
+            val text = edit.text.toString().trim()
+            closeTyped()
+            if (text.isNotBlank()) {
+                setHud("Você: \"$text\"")
+                startRun(text)
+            }
+        }
+        cancel.setOnClickListener { closeTyped() }
+        try {
+            wm.addView(box, params)
+            inputBox = box
+            edit.requestFocus()
+        } catch (e: Exception) {
+            setHud("Não consegui abrir a caixa de texto. Abra o app Olhar e permita o botão por cima.")
+        }
+    }
+
+    private fun closeTyped() {
+        removeView(inputBox)
+        inputBox = null
     }
 
     private fun startRun(objective: String) {
@@ -253,6 +338,7 @@ class FloatingService : Service() {
             setHud("Toques desligados. Ative \"Olhar: toques automáticos\" em Acessibilidade.")
             return
         }
+        nextTapTypes = false
         job?.cancel()
         running = true
         job = scope.launch {
