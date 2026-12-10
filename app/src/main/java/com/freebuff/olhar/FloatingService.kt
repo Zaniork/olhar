@@ -79,7 +79,10 @@ class FloatingService : Service() {
         val data = ProjectionHolder.data
         if (data != null) {
             val ok = capture.start(ProjectionHolder.resultCode, data)
-            setHud(if (ok) "Pronto. Toque no pontinho azul e fale." else "Falha ao ver a tela. Autorize de novo no app.")
+            setHud(
+                if (ok) "Pronto. Toque no pontinho azul e fale. Se a voz falhar, toque de novo e digite."
+                else "Falha ao ver a tela. Autorize de novo no app."
+            )
         } else {
             setHud("Sem permissão de tela. Abra o Olhar e autorize.")
         }
@@ -351,8 +354,13 @@ class FloatingService : Service() {
                     delay(800)
                     continue
                 }
+                val ui = try {
+                    UiButtons.read(AutoTap.instance, capture.screenW, capture.screenH)
+                } catch (e: Exception) {
+                    emptyList<UiButton>()
+                }
                 val plan = try {
-                    Brain.plan(prefs, objective, shot)
+                    Brain.plan(prefs, objective, shot, ui)
                 } catch (e: Exception) {
                     Plan(emptyList(), "Erro: ${e.message}", "erro")
                 }
@@ -414,6 +422,14 @@ class FloatingService : Service() {
             .addAction(Notification.Action.Builder(null, "Desligar", stop).build())
             .setOngoing(true)
             .build()
-        startForeground(1, notification)
+        if (Build.VERSION.SDK_INT >= 29) {
+            var type = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+            if (voice?.micGranted() == true) {
+                type = type or android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            }
+            startForeground(1, notification, type)
+        } else {
+            startForeground(1, notification)
+        }
     }
 }
