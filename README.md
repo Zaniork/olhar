@@ -5,6 +5,7 @@ App Android que fica por cima dos jogos, ouve um comando de voz, lê a tela e to
 ## Baixar
 
 O APK pronto fica na página de **Releases** deste repositório (`olhar.apk`).
+Link direto da versão 1.1: https://github.com/Zaniork/olhar/releases/download/v1.1/olhar.apk
 O workflow em `.github/workflows/build-apk.yml` compila e publica o APK a cada push.
 
 ## O que ele faz
@@ -44,6 +45,11 @@ Modelos grátis com visão mudam de tempo em tempo. Exemplos de endereço:
 Modelos grátis com imagem em dezembro de 2026 no OpenRouter:
 `nvidia/nemotron-3.5-super-vl:free`, `particle-ai/particle-1:free`,
 `google/gemma-4-31b-it:free`. O roteador `openrouter/free` escolhe um modelo grátis sozinho.
+
+## Se o app fechar ao abrir
+
+O app grava o erro em `Android/data/com.freebuff.olhar/files/crash.txt`.
+Mande esse texto para o problema ser corrigido.
 
 ## Limites (leia)
 
